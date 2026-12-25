@@ -1,20 +1,15 @@
-# Torodo Task 3: Counting Readings With Threads
+# Task 3: Thread-Safe Telemetry Hub
 
 ## What I did
 
 I counted the readings in the six gateway files in starter/data/2026-11-21.
 A reading is a line starting with BMC-.
 Each file was counted by a separate thread, so six threads ran at the same time.
-
-## Correct total
-
 Counting with one thread gave the correct total: 11615
 
 ## Broken version
 
-In BrokenCounter.java, all six threads updated one normal int counter using total++.
-
-Output of 10 runs:
+In BrokenCounter.java, all six threads updated one normal int counter.
 
 Broken run 1: 9418
 Broken run 2: 5330
@@ -27,20 +22,9 @@ Broken run 8: 3753
 Broken run 9: 5106
 Broken run 10: 4431
 
-The total changed every run and was always less than 11615.
-
-## Why it was wrong
-
-total++ is not one step. It reads the value, adds one, and writes it back.
-Two threads can read the same value, both add one, and both write back the same result.
-One count is lost. This is called a race condition.
-
 ## Fixed version
 
 In FixedCounter.java, I used AtomicInteger for the total and ConcurrentHashMap with merge for the per-cooler counts.
-These make each update indivisible, so no counts are lost.
-
-Output of 10 runs:
 
 Fixed run 1: 11615
 Fixed run 2: 11615
@@ -81,10 +65,9 @@ BMC-23: 471
 BMC-24: 455
 BMC-7: 1
 
-## Conclusion
+## Explanation
 
-A normal int is not safe for counting from multiple threads.
-AtomicInteger and ConcurrentHashMap fix the race condition, so the fixed version gives exactly 11615 every run.
+With a normal int, total++ looks like one step but it is actually three steps: read, add one, and write back. When six threads do this at the same time, two threads can read the same value before either writes back. Both then add one and write back the same result, so one count is lost. This race condition happened many times, which is why every broken run gave a different total below 11615. AtomicInteger helps because incrementAndGet performs the read, add, and write as one indivisible operation. No other thread can interrupt it in the middle, so no counts are lost. That is why the fixed version gave exactly 11615 in all ten runs.
 
 ## How to run
 
